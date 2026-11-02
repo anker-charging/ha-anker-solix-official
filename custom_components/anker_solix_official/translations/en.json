@@ -167,6 +167,15 @@
       "meter_sw_version": {
         "name": "Firmware Version"
       },
+      "total_active_power": {
+        "name": "Total Active Power"
+      },
+      "grid_import_energy": {
+        "name": "Grid Import Energy"
+      },
+      "grid_export_energy": {
+        "name": "Grid Export Energy"
+      },
       "primary_total_active_power": {
         "name": "Main CT Total Active Power"
       },

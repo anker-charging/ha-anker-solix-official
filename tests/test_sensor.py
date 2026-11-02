@@ -882,4 +882,4 @@ class TestExplicitNoStateClass:
             entity = _make_sensor(fake_coordinator, "rated_energy", dps["rated_energy"])
             assert entity.state_class is None, f
             assert entity.device_class == "energy_storage", f
-        assert seen == 4
+        assert seen == 5

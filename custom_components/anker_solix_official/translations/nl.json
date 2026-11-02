@@ -167,6 +167,15 @@
       "meter_sw_version": {
         "name": "Firmwareversie"
       },
+      "total_active_power": {
+        "name": "Totaal actief vermogen"
+      },
+      "grid_import_energy": {
+        "name": "Energie afname van het net"
+      },
+      "grid_export_energy": {
+        "name": "Energie teruglevering aan het net"
+      },
       "primary_total_active_power": {
         "name": "Totale actieve vermogen van de hoofd-CT"
       },

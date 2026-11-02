@@ -167,6 +167,15 @@
       "meter_sw_version": {
         "name": "Firmware-Version"
       },
+      "total_active_power": {
+        "name": "Gesamtwirkleistung"
+      },
+      "grid_import_energy": {
+        "name": "Netzbezug Energie"
+      },
+      "grid_export_energy": {
+        "name": "Netzeinspeisung Energie"
+      },
       "primary_total_active_power": {
         "name": "Haupt-CT-Gesamtwirkleistung"
       },

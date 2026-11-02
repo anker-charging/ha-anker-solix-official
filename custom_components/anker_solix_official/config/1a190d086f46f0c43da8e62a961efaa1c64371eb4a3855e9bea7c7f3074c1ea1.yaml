@@ -1,0 +1,82 @@
+# =============================================================================
+# Anker Solix Device Configuration File
+# =============================================================================
+
+# Product information
+# default_name: Default product name (used when product code not found or SN not available)
+# product_code_mapping: Map product code to specific product name
+# sn_register_key: The data point key for reading SN (omit if SN not available)
+# model_register_key: The data point key to override with product name
+product_info:
+  default_name: "Anker SOLIX P1 Meter"
+  sn_register_key: "meter_sn"
+  model_register_key: "meter_model"
+  product_code_mapping:
+    "E33N": "Anker SOLIX P1 Meter"
+    "DMGU": "Anker SOLIX P1 Meter"
+
+batch_read_ranges:
+  - 10620-10647
+  - 10648-10695
+  - 10696-10712
+
+# =======================================================================
+# Read Quantities Configuration (Sensor Type)
+# =======================================================================
+read_quantities:
+  # =======================================================================
+  # Device Information
+  # =======================================================================
+  meter_model:
+    translation_key: "meter_model"
+    address: 10620
+    data_type: "STRING"
+    unit: "/"
+    gain: 1
+    count: 10
+    icon: "mdi:meter-electric"
+
+  meter_sn:
+    translation_key: "meter_sn"
+    address: 10702
+    data_type: "STRING"
+    unit: "/"
+    gain: 1
+    count: 10
+    icon: "mdi:identifier"
+
+  meter_sw_version:
+    translation_key: "meter_sw_version"
+    address: 10696
+    data_type: "VERSION"
+    unit: "/"
+    gain: 1
+    count: 2
+    icon: "mdi:information-outline"
+
+  total_active_power:
+    translation_key: "total_active_power"
+    address: 10644
+    data_type: "INT32"
+    unit: "W"
+    gain: 1
+    count: 2
+    icon: "mdi:flash"
+
+  grid_import_energy:
+    translation_key: "grid_import_energy"
+    address: 10656
+    data_type: "UINT32"
+    unit: "kWh"
+    gain: 10
+    count: 2
+    icon: "mdi:meter-electric"
+
+  grid_export_energy:
+    translation_key: "grid_export_energy"
+    address: 10664
+    data_type: "UINT32"
+    unit: "kWh"
+    gain: 10
+    count: 2
+    icon: "mdi:meter-electric"

@@ -167,6 +167,15 @@
       "meter_sw_version": {
         "name": "Version du firmware"
       },
+      "total_active_power": {
+        "name": "Puissance active totale"
+      },
+      "grid_import_energy": {
+        "name": "Énergie importée du réseau"
+      },
+      "grid_export_energy": {
+        "name": "Énergie exportée vers le réseau"
+      },
       "primary_total_active_power": {
         "name": "Puissance active totale du CT principal"
       },
