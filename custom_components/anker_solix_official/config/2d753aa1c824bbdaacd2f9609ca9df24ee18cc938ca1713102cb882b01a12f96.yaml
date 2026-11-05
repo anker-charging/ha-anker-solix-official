@@ -340,7 +340,7 @@ write_quantities:
     # Battery power direction selector (charge/discharge)
     # Only visible when user selects third_party_control mode (value=3)
     battery_power_direction:
-      translation_key: "battery_power_direction"
+      translation_key: "battery_power_direction_inverter"
       address: 10071
       data_type: "INT32"
       unit: "/"
