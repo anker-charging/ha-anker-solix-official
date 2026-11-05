@@ -336,6 +336,13 @@
           "discharge": "Netzport-Ausgangsleistung"
         }
       },
+      "battery_power_direction_inverter": {
+        "name": "Leistungsfluss",
+        "state": {
+          "charge": "Wechselrichter Ladeleistung",
+          "discharge": "Wechselrichter Entladeleistung"
+        }
+      },
       "export_power_control": {
         "name": "Exportleistungssteuerungsmethode",
         "state": {

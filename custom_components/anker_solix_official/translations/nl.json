@@ -336,6 +336,13 @@
           "discharge": "Uitgangsvermogen van de netpoort"
         }
       },
+      "battery_power_direction_inverter": {
+        "name": "Netvermogen",
+        "state": {
+          "charge": "Omvormer laadvermogen",
+          "discharge": "Omvormer ontlaadvermogen"
+        }
+      },
       "export_power_control": {
         "name": "Exportvermogen regelingsmethode",
         "state": {

@@ -336,6 +336,13 @@
           "discharge": "Puissance de sortie du port réseau"
         }
       },
+      "battery_power_direction_inverter": {
+        "name": "Flux de puissance",
+        "state": {
+          "charge": "Puissance de charge de l'onduleur",
+          "discharge": "Puissance de décharge de l'onduleur"
+        }
+      },
       "export_power_control": {
         "name": "Méthode de contrôle de la puissance d'exportation",
         "state": {

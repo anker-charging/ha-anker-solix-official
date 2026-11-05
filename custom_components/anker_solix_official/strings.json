@@ -307,6 +307,13 @@
           "discharge": "On-Grid Port Output Power"
         }
       },
+      "battery_power_direction_inverter": {
+        "name": "Grid Flow",
+        "state": {
+          "charge": "Inverter Charge Power",
+          "discharge": "Inverter Discharge Power"
+        }
+      },
       "export_power_control": {
         "name": "Export Power Control Method",
         "state": {

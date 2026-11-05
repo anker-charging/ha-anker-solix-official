@@ -651,3 +651,37 @@ class TestPowerDockAE100:
         assert set(info["product_code_mapping"].values()) == {"SOLIX Power Dock"}
         assert info["sn_register_key"] in data_points
         assert info["model_register_key"] in data_points
+
+
+POWER_DOCK_CONFIG = (
+    CONFIG_DIR / "2d753aa1c824bbdaacd2f9609ca9df24ee18cc938ca1713102cb882b01a12f96.yaml"
+)
+
+
+class TestPowerDockDirectionLabels:
+    """Only the Power Dock labels the power direction select per inverter."""
+
+    def test_only_power_dock_uses_inverter_direction_labels(self) -> None:
+        for path in sorted(CONFIG_DIR.glob("*.yaml")):
+            cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+            data_points, _ = parse_device_configuration(cfg)
+            if "battery_power_direction" not in data_points:
+                continue
+            dp = data_points["battery_power_direction"]
+            expected = (
+                "battery_power_direction_inverter"
+                if path == POWER_DOCK_CONFIG
+                else "battery_power_direction"
+            )
+            assert dp["translation_key"] == expected, path.name
+            assert list(dp["options"].values()) == ["charge", "discharge"], path.name
+        base = CONFIG_DIR.parent
+        language_files = [base / "strings.json"] + [
+            base / "translations" / f"{code}.json" for code in ("en", "de", "fr", "nl")
+        ]
+        for lang_file in language_files:
+            select = json.loads(lang_file.read_text(encoding="utf-8"))["entity"][
+                "select"
+            ]
+            states = select["battery_power_direction_inverter"]["state"]
+            assert set(states) == {"charge", "discharge"}, lang_file.name
