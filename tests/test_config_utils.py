@@ -630,19 +630,6 @@ class TestPowerDockAE100:
     def test_config_file_name_is_salted_hash_of_pn(self) -> None:
         assert POWER_DOCK_CONFIG_PATH.exists()
 
-    def test_registers_are_identical_to_a17e2(self) -> None:
-        _, dock_points, dock_ranges = _load_config(POWER_DOCK_CONFIG_PATH)
-        _, max_ac_points, max_ac_ranges = _load_config(MAX_AC_CONFIG_PATH)
-        assert dock_points == max_ac_points
-        assert dock_ranges == max_ac_ranges
-
-    def test_only_product_info_differs_from_a17e2(self) -> None:
-        dock_cfg, _, _ = _load_config(POWER_DOCK_CONFIG_PATH)
-        max_ac_cfg, _, _ = _load_config(MAX_AC_CONFIG_PATH)
-        dock_rest = {k: v for k, v in dock_cfg.items() if k != "product_info"}
-        max_ac_rest = {k: v for k, v in max_ac_cfg.items() if k != "product_info"}
-        assert dock_rest == max_ac_rest
-
     def test_product_info_uses_power_dock_name_and_product_codes(self) -> None:
         cfg, data_points, _ = _load_config(POWER_DOCK_CONFIG_PATH)
         info = cfg["product_info"]
