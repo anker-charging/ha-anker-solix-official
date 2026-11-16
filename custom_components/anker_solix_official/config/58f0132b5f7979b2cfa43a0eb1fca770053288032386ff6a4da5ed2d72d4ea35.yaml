@@ -409,11 +409,9 @@ control_items:
     data_type_category: "control"
     display_type: "input"
     min_value: 0
-    max_value: 10000
+    max_value: 99999
     step: 1
     direction_entity: "battery_power_direction"
-    max_charge_power_entity: "max_charge_power"
-    max_discharge_power_entity: "max_discharge_power"
     visibility_entity: "operating_mode"
     visibility_value: 3
     never_read_device: true  # NEVER read from device, only show user's input

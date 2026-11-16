@@ -38,12 +38,6 @@
     }
   },
   "exceptions": {
-    "charge_power_too_low": {
-      "message": "The device's available charging power is only {power} W (minimum required: 100 W), so the charging power cannot be set. Please check the device."
-    },
-    "discharge_power_too_low": {
-      "message": "The device's available discharging power is only {power}W (minimum required: 100W), unable to set discharging power, please check the device."
-    },
     "soc_must_be_greater_than": {
       "message": "The {entity} value {value}% must be greater than {target} ({target_value}%). Please adjust the settings."
     },

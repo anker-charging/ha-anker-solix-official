@@ -148,36 +148,15 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
 
     @property
     def native_max_value(self) -> float:
-        """Return dynamic max value based on current charge/discharge direction."""
-        if not self._max_charge_power_entity and not self._max_discharge_power_entity:
-            return self._config_max_value
+        """Return the configured upper limit.
 
-        direction_entity = self._config.get("direction_entity")
-        if not direction_entity:
-            return self._config_max_value
-
-        direction = self.coordinator.get_user_selection(direction_entity)
-        data = self.coordinator.data
-
-        if direction == "charge" and self._max_charge_power_entity and data:
-            raw = data.get(self._max_charge_power_entity)
-            if raw is not None:
-                try:
-                    val = abs(int(raw))
-                    if val > 0:
-                        return max(val, self._attr_native_min_value)
-                except (ValueError, TypeError):
-                    pass
-        elif direction == "discharge" and self._max_discharge_power_entity and data:
-            raw = data.get(self._max_discharge_power_entity)
-            if raw is not None:
-                try:
-                    val = abs(int(raw))
-                    if val > 0:
-                        return max(val, self._attr_native_min_value)
-                except (ValueError, TypeError):
-                    pass
-
+        The limit is static on purpose. Deriving it from the device-reported
+        max charge/discharge power used to clamp the value to whatever the
+        battery could take right now, which made legitimate setpoints (for
+        example 2500 W to trigger battery heating while only ~1000 W of charge
+        power was available) impossible to enter. The device itself rejects
+        values it cannot honour, so the UI offers a fixed wide ceiling.
+        """
         return self._config_max_value
 
     @property
@@ -514,64 +493,6 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
 
         data_type = self._config.get("data_type", "UINT16")
 
-        direction_entity = self._config.get("direction_entity")
-        if direction_entity and (
-            self._max_charge_power_entity or self._max_discharge_power_entity
-        ):
-            direction = self.coordinator.get_user_selection(direction_entity)
-            data = self.coordinator.data
-            _LOGGER.debug(
-                "Power capacity check | entity=%s, value=%s, direction=%s, "
-                "has_data=%s, max_charge_entity=%s, max_discharge_entity=%s",
-                self._entity_key,
-                value,
-                direction,
-                data is not None and bool(data),
-                self._max_charge_power_entity,
-                self._max_discharge_power_entity,
-            )
-            if direction and data:
-                if direction == "charge" and self._max_charge_power_entity:
-                    raw = data.get(self._max_charge_power_entity)
-                    device_max = abs(int(raw)) if raw is not None else None
-                    _LOGGER.debug(
-                        "Charge capacity check | raw=%s, device_max=%s, min_value=%s, will_reject=%s",
-                        raw,
-                        device_max,
-                        self._attr_native_min_value,
-                        device_max is not None
-                        and device_max < self._attr_native_min_value,
-                    )
-                    if (
-                        device_max is not None
-                        and device_max < self._attr_native_min_value
-                    ):
-                        raise ServiceValidationError(
-                            translation_domain=DOMAIN,
-                            translation_key="charge_power_too_low",
-                            translation_placeholders={"power": str(device_max)},
-                        )
-                elif direction == "discharge" and self._max_discharge_power_entity:
-                    raw = data.get(self._max_discharge_power_entity)
-                    device_max = abs(int(raw)) if raw is not None else None
-                    _LOGGER.debug(
-                        "Discharge capacity check | raw=%s, device_max=%s, min_value=%s, will_reject=%s",
-                        raw,
-                        device_max,
-                        self._attr_native_min_value,
-                        device_max is not None
-                        and device_max < self._attr_native_min_value,
-                    )
-                    if (
-                        device_max is not None
-                        and device_max < self._attr_native_min_value
-                    ):
-                        raise ServiceValidationError(
-                            translation_domain=DOMAIN,
-                            translation_key="discharge_power_too_low",
-                            translation_placeholders={"power": str(device_max)},
-                        )
-
         soc_validation = self._config.get("soc_validation")
         if soc_validation:
             try:
@@ -587,6 +508,7 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
             write_value = value * gain
 
         direction = None
+        direction_entity = self._config.get("direction_entity")
         if direction_entity:
             # STRICT MODE: ONLY use user's explicit selection, NEVER fallback to device
             direction = self.coordinator.get_user_selection(direction_entity)
@@ -867,7 +789,9 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
         if gain != 1:
             attrs["gain"] = gain
 
-        # Add dynamic power limits for direction-dependent entities
+        # Expose the static ceiling and the device-reported capability for
+        # diagnostics. The capability values are informational only: they no
+        # longer constrain what the user is allowed to enter.
         if self._max_charge_power_entity or self._max_discharge_power_entity:
             attrs["min_power"] = int(self._attr_native_min_value)
             attrs["max_power"] = int(self.native_max_value)

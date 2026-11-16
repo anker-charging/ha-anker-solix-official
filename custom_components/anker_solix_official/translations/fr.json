@@ -38,12 +38,6 @@
     }
   },
   "exceptions": {
-    "charge_power_too_low": {
-      "message": "La puissance de charge disponible de l'appareil n'est que de {power} W (minimum requis : 100 W), la puissance de charge ne peut donc pas être réglée. Veuillez vérifier l'appareil."
-    },
-    "discharge_power_too_low": {
-      "message": "La puissance de décharge disponible de l'appareil n'est que de {power}W (minimum requis : 100W), impossible de régler la puissance de décharge, veuillez vérifier l'appareil."
-    },
     "soc_must_be_greater_than": {
       "message": "La valeur {entity} de {value}% doit être supérieure à {target} ({target_value}%). Veuillez ajuster les réglages."
     },

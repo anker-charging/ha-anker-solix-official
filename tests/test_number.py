@@ -2,10 +2,10 @@
 
 Covers the highest-risk control logic in the integration: value parsing
 (native_value with user selection / never_read / read_once / protection /
-direction / read_mode branches), dynamic native_max_value, SOC constraint
+direction / read_mode branches), static native_max_value, SOC constraint
 validation, value_constraints (forbidden/warning ranges), and the full
-async_set_native_value write path — direction sign, gain scaling, capacity
-rejection, failure revert (issue #83 UI revert), mutual exclusion, and
+async_set_native_value write path — direction sign, gain scaling,
+failure revert (issue #83 UI revert), mutual exclusion, and
 dispatcher wiring via async_added_to_hass.
 """
 
@@ -100,7 +100,8 @@ class TestNativeMaxValue:
         entity = _make_number(coord, max_value=500, max_charge_power_entity="mc")
         assert entity.native_max_value == 500
 
-    def test_charge_direction_uses_device_max(self, coord) -> None:
+    def test_charge_direction_ignores_device_max(self, coord) -> None:
+        """issue #172: device charge capability must not clamp the ceiling."""
         coord.data = {"mc": -800}
         coord._user_selections["dir"] = "charge"
         entity = _make_number(
@@ -110,9 +111,10 @@ class TestNativeMaxValue:
             direction_entity="dir",
             max_charge_power_entity="mc",
         )
-        assert entity.native_max_value == 800
+        assert entity.native_max_value == 500
 
-    def test_discharge_direction_uses_device_max(self, coord) -> None:
+    def test_discharge_direction_ignores_device_max(self, coord) -> None:
+        """issue #172: device discharge capability must not clamp the ceiling."""
         coord.data = {"md": 600}
         coord._user_selections["dir"] = "discharge"
         entity = _make_number(
@@ -121,7 +123,24 @@ class TestNativeMaxValue:
             direction_entity="dir",
             max_discharge_power_entity="md",
         )
-        assert entity.native_max_value == 600
+        assert entity.native_max_value == 500
+
+    def test_ceiling_allows_value_above_current_capability(self, coord) -> None:
+        """issue #172: 2500 W stays enterable while only ~1000 W can be taken.
+
+        This is the battery-heating scenario from the report: the dynamic
+        limit used to reject 2500 W during charge mode.
+        """
+        coord.data = {"mc": 1000}
+        coord._user_selections["dir"] = "charge"
+        entity = _make_number(
+            coord,
+            max_value=99999,
+            direction_entity="dir",
+            max_charge_power_entity="mc",
+        )
+        assert entity.native_max_value == 99999
+        assert entity.native_max_value >= 2500
 
     def test_device_max_clamped_to_min_value(self, coord) -> None:
         coord.data = {"mc": 50}
@@ -546,32 +565,33 @@ class TestSetValue:
         await _drain_revert()
         assert "power" not in coord._user_selections
 
-    async def test_charge_capacity_too_low_rejects(self, coord) -> None:
+    async def test_charge_capacity_below_min_still_writes(self, coord) -> None:
+        """issue #172: low reported charge capability no longer blocks writes."""
         coord._user_selections["dir"] = "charge"
         coord.data = {"mc": 50}
         entity = _make_number(
             coord,
             min_value=100,
+            max_value=99999,
             direction_entity="dir",
             max_charge_power_entity="mc",
         )
-        with pytest.raises(ServiceValidationError) as exc:
-            await entity.async_set_native_value(200)
-        assert exc.value.translation_key == "charge_power_too_low"
-        coord.write_register.assert_not_awaited()
+        await entity.async_set_native_value(200)
+        coord.write_register.assert_awaited_once_with(100, -200, "INT32")
 
-    async def test_discharge_capacity_too_low_rejects(self, coord) -> None:
+    async def test_discharge_capacity_below_min_still_writes(self, coord) -> None:
+        """issue #172: low reported discharge capability no longer blocks writes."""
         coord._user_selections["dir"] = "discharge"
         coord.data = {"md": 50}
         entity = _make_number(
             coord,
             min_value=100,
+            max_value=99999,
             direction_entity="dir",
             max_discharge_power_entity="md",
         )
-        with pytest.raises(ServiceValidationError) as exc:
-            await entity.async_set_native_value(200)
-        assert exc.value.translation_key == "discharge_power_too_low"
+        await entity.async_set_native_value(200)
+        coord.write_register.assert_awaited_once_with(100, 200, "INT32")
 
     async def test_capacity_sufficient_allows_write(self, coord) -> None:
         coord._user_selections["dir"] = "charge"
@@ -720,7 +740,9 @@ class TestExtraStateAttributes:
         )
         attrs = entity.extra_state_attributes
         assert attrs["min_power"] == 100
-        assert attrs["max_power"] == 800
+        # issue #172: max_power is the static ceiling, not today's capability
+        assert attrs["max_power"] == 500
+        # capability stays exposed for diagnostics
         assert attrs["max_charge_power"] == 800
         assert attrs["max_discharge_power"] == 600
         assert attrs["current_direction"] == "charge"

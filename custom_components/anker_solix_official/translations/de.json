@@ -38,12 +38,6 @@
     }
   },
   "exceptions": {
-    "charge_power_too_low": {
-      "message": "Die verfügbare Ladeleistung des Geräts beträgt nur {power} W (Mindestanforderung: 100 W), daher kann die Ladeleistung nicht eingestellt werden. Bitte überprüfen Sie das Gerät."
-    },
-    "discharge_power_too_low": {
-      "message": "Die verfügbare Entladeleistung des Geräts beträgt nur {power}W (Mindestanforderung: 100W), die Entladeleistung kann nicht eingestellt werden, bitte überprüfen Sie das Gerät."
-    },
     "soc_must_be_greater_than": {
       "message": "Der {entity}-Wert von {value}% muss größer als {target} ({target_value}%) sein. Bitte passen Sie die Einstellungen an."
     },

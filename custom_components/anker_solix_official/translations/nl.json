@@ -38,12 +38,6 @@
     }
   },
   "exceptions": {
-    "charge_power_too_low": {
-      "message": "Het beschikbare laadvermogen van het apparaat is slechts {power} W (minimum vereist: 100 W), dus het laadvermogen kan niet worden ingesteld. Controleer het apparaat."
-    },
-    "discharge_power_too_low": {
-      "message": "De beschikbare ontlaadvermogen van het apparaat is slechts {power}W (minimaal vereist: 100W), kan ontlaadvermogen niet instellen, controleer het apparaat."
-    },
     "soc_must_be_greater_than": {
       "message": "De {entity}-waarde van {value}% moet groter zijn dan {target} ({target_value}%). Pas de instellingen aan."
     },
