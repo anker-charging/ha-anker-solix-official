@@ -488,21 +488,33 @@ class TestExportControlRegisters:
                 continue
             assert set(data_points["export_limit"]["options"]) == {"0", "1"}, path.name
 
-    def test_export_limit_value_allows_zero_or_100_to_50000(self) -> None:
+    def test_export_limit_value_range_per_product(self) -> None:
+        """Export limit ceiling is 50000 W for AE100 (Power Dock) and 99999 W elsewhere."""
         rule = {
             "type": "forbidden_range",
             "min": 1,
             "max": 99,
             "error_key": "power_range_1_to_99_not_allowed",
         }
+        # AE100 (SOLIX Power Dock) keeps the lower 50000 W ceiling.
+        expected_max = {"SOLIX Power Dock": 50000}
+        checked = set()
         for path in sorted(CONFIG_DIR.glob("*.yaml")):
             cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
             data_points, _ = parse_device_configuration(cfg)
             if "export_limit_value" not in data_points:
                 continue
             dp = data_points["export_limit_value"]
-            assert (dp["min_value"], dp["max_value"]) == (0, 50000), path.name
+            product_name = cfg.get("product_info", {}).get("default_name")
+            max_value = expected_max.get(product_name, 99999)
+            assert (dp["min_value"], dp["max_value"]) == (0, max_value), (
+                path.name,
+                product_name,
+            )
             assert dp["value_constraints"]["rules"] == [rule], path.name
+            checked.add(product_name)
+        # Both product families must be present, so the split is really exercised.
+        assert "SOLIX Power Dock" in checked
         for code in ("en", "de", "fr", "nl"):
             translations = CONFIG_DIR.parent / "translations" / f"{code}.json"
             exceptions = json.loads(translations.read_text(encoding="utf-8"))[

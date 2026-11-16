@@ -390,7 +390,7 @@ control_items:
     data_type_category: "control"
     display_type: "input"
     min_value: 0
-    max_value: 50000
+    max_value: 99999
     step: 1
     register_type: "holding"
     value_constraints:
