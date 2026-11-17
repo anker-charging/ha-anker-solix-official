@@ -1,16 +1,14 @@
 """Unit tests for ModbusLocalDeviceSelect (select.py).
 
 Covers capability-mask option filtering, visibility gating (bit and legacy
-value modes), current_option resolution (direction-selector auto-fill with
-one-shot logbook, write protection, numeric-to-translation mapping), the
+value modes), current_option resolution (signed-power direction readback,
+write protection, numeric-to-translation mapping), the
 async_select_option write path (success/transient/hard failure/exception,
 unmapped option, missing/invalid address, write_condition blocking), and
 _auto_rewrite_power_on_direction_change sign/gain/skip logic.
 """
 
 from __future__ import annotations
-
-import asyncio
 
 import pytest
 from custom_components.anker_solix_official.select import (
@@ -198,17 +196,16 @@ class TestCurrentOption:
         coord._user_selections["direction"] = "discharge"
         assert _make_direction(coord).current_option == "discharge"
 
-    async def test_direction_selector_autofills_charge_once(
-        self, coord
-    ) -> None:
+    def test_direction_defaults_to_charge_without_logging_or_writing(self, coord) -> None:
+        # Arrange
         entity = _make_direction(coord)
+        # Act
+        direction = entity.current_option
+        # Assert
+        assert direction == "charge"
         assert entity.current_option == "charge"
-        await asyncio.sleep(0)
-        assert coord._user_selections["direction"] == "charge"
-        entity.hass.services.async_call.assert_awaited_once()
-        assert entity.current_option == "charge"
-        await asyncio.sleep(0)
-        entity.hass.services.async_call.assert_awaited_once()
+        entity.hass.services.async_call.assert_not_called()
+        coord.write_register.assert_not_called()
 
 
 class TestSelectOption:
@@ -269,6 +266,16 @@ class TestSelectOption:
         coord.write_register.assert_not_awaited()
         assert coord._user_selections["work_mode"] == "mode_a"
 
+    async def test_invalid_direction_does_not_write_or_change_selection(self, coord) -> None:
+        # Arrange
+        coord._user_selections["direction"] = "discharge"
+        entity = _make_direction(coord)
+        # Act
+        await entity.async_select_option("invalid")
+        # Assert
+        assert coord._user_selections["direction"] == "discharge"
+        coord.write_register.assert_not_called()
+
     async def test_direction_selector_stores_selection_no_register_write(
         self, coord
     ) -> None:
@@ -294,20 +301,42 @@ class TestAutoRewritePower:
 
     async def test_charge_rewrites_negative(self, coord) -> None:
         self._link_power(coord)
-        coord._user_selections["power_setpoint"] = 300
+        coord.data["power_setpoint"] = 300
         await _make_direction(coord).async_select_option("charge")
         coord.write_register.assert_awaited_once_with(200, -300, "INT32")
         assert coord._protected["power_setpoint"] == 300
 
     async def test_discharge_rewrites_positive(self, coord) -> None:
         self._link_power(coord)
-        coord._user_selections["power_setpoint"] = -300
+        coord.data["power_setpoint"] = -300
         await _make_direction(coord).async_select_option("discharge")
         coord.write_register.assert_awaited_once_with(200, 300, "INT32")
 
+    async def test_legacy_never_read_control_uses_saved_power(self, coord) -> None:
+        # Arrange
+        self._link_power(coord, never_read_device=True)
+        coord._user_selections["power_setpoint"] = 200
+        entity = _make_direction(coord)
+        # Act
+        await entity.async_select_option("charge")
+        # Assert
+        coord.write_register.assert_awaited_once_with(200, -200, "INT32")
+
+    @pytest.mark.parametrize("invalid_power", [float("nan"), float("inf"), True])
+    async def test_invalid_polled_power_does_not_trigger_rewrite(self, coord, invalid_power) -> None:
+        # Arrange
+        self._link_power(coord)
+        coord.data["power_setpoint"] = invalid_power
+        entity = _make_direction(coord)
+        # Act
+        await entity.async_select_option("discharge")
+        # Assert
+        coord.write_register.assert_not_called()
+        assert "direction" not in coord._protected
+
     async def test_gain_applied(self, coord) -> None:
         self._link_power(coord, gain=10)
-        coord._user_selections["power_setpoint"] = 30
+        coord.data["power_setpoint"] = 30
         await _make_direction(coord).async_select_option("charge")
         coord.write_register.assert_awaited_once_with(200, -300, "INT32")
 
@@ -324,13 +353,13 @@ class TestAutoRewritePower:
     async def test_no_power_selection_skips(self, coord, power_selection) -> None:
         self._link_power(coord)
         if power_selection is not None:
-            coord._user_selections["power_setpoint"] = power_selection
+            coord.data["power_setpoint"] = power_selection
         await _make_direction(coord).async_select_option("charge")
         coord.write_register.assert_not_awaited()
 
     async def test_rewrite_failure_logs_warning(self, coord) -> None:
         self._link_power(coord)
-        coord._user_selections["power_setpoint"] = 300
+        coord.data["power_setpoint"] = 300
         coord.write_register.return_value = make_write_result(
             success=False, error_reason="busy"
         )
@@ -339,7 +368,7 @@ class TestAutoRewritePower:
 
     async def test_rewrite_exception_swallowed(self, coord) -> None:
         self._link_power(coord, address="bad")
-        coord._user_selections["power_setpoint"] = 300
+        coord.data["power_setpoint"] = 300
         await _make_direction(coord).async_select_option("charge")
         coord.write_register.assert_not_awaited()
 

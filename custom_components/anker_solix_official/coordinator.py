@@ -6,6 +6,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
+from homeassistant.components.logbook import async_log_entry
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -175,6 +176,18 @@ class AnkerSolixOfficialCoordinator(DataUpdateCoordinator):
         # Protection expired, clean up
         del self._protected_values[entity_key]
         return (False, None)
+
+    def get_write_protection_snapshot(self, entity_key: str) -> tuple[float, Any] | None:
+        """Return the active protection, including its original expiry time."""
+        protected, _ = self.get_protected_value(entity_key)
+        return self._protected_values.get(entity_key) if protected else None
+
+    def restore_write_protection(self, entity_key: str, snapshot: tuple[float, Any] | None) -> None:
+        """Restore a protection without extending a previously successful write."""
+        if snapshot is not None and time.time() < snapshot[0]:
+            self._protected_values[entity_key] = snapshot
+        else:
+            self.clear_write_protection(entity_key)
 
     def clear_write_protection(self, entity_key: str) -> None:
         """Clear write protection for a specific entity."""
@@ -483,7 +496,7 @@ class AnkerSolixOfficialCoordinator(DataUpdateCoordinator):
         the target mode from the first frame (zero flicker).
         """
         try:
-            if not self._full_config_cache:
+            if self._initial_mode_sent or not self._full_config_cache:
                 return
 
             product_info = self._full_config_cache.get("product_info", {})
@@ -537,6 +550,21 @@ class AnkerSolixOfficialCoordinator(DataUpdateCoordinator):
 
                 self.logger.info("Auto-set operating mode to %d succeeded", auto_mode)
                 self._persist_initial_mode_sent()
+                # First refresh runs before select entities are registered.
+                # Emit a Logbook event without depending on an entity/service
+                # being available. Logging must never undo a successful write.
+                old_mode = options.get(str(current_mode), current_mode)
+                old_label = str(old_mode).replace("_", " ").title() if old_mode is not None else "Unknown"
+                new_label = str(translation_key).replace("_", " ").title()
+                try:
+                    async_log_entry(
+                        self.hass,
+                        self.device_name or "Anker Solix",
+                        f"Operating mode automatically changed during initialization: {old_label} → {new_label}",
+                        domain=DOMAIN,
+                    )
+                except Exception as err:
+                    self.logger.warning("Could not record automatic mode change in Logbook: %s", err)
             else:
                 self.logger.warning(
                     "Auto-set operating mode to %d FAILED — will retry on next HA restart",

@@ -39,7 +39,9 @@ class FakeCoordinator:
         self.device_name = "Test Device"
         self.data: dict[str, Any] | None = data if data is not None else {}
         self.last_update_success = True
+        self.async_update_listeners = MagicMock()
         self._protected: dict[str, Any] = {}
+        self._protection_snapshots: dict[str, tuple[float, Any]] = {}
         self._user_selections: dict[str, Any] = {}
         self._addresses: dict[str, int] = {}
         self._unavailable_registers: set[int] = set()
@@ -74,6 +76,23 @@ class FakeCoordinator:
         self, entity_key: str, value: Any, duration: float
     ) -> None:
         self._protected[entity_key] = value
+        self._protection_snapshots[entity_key] = (duration, value)
+
+    def get_write_protection_snapshot(self, entity_key: str):
+        if entity_key not in self._protected:
+            return None
+        return self._protection_snapshots.setdefault(entity_key, (float("inf"), self._protected[entity_key]))
+
+    def restore_write_protection(self, entity_key: str, snapshot) -> None:
+        if snapshot is None:
+            self.clear_write_protection(entity_key)
+        else:
+            self._protection_snapshots[entity_key] = snapshot
+            self._protected[entity_key] = snapshot[1]
+
+    def clear_write_protection(self, entity_key: str) -> None:
+        self._protected.pop(entity_key, None)
+        self._protection_snapshots.pop(entity_key, None)
 
     # --- user selections ---
     def get_user_selection(self, entity_key: str) -> Any:

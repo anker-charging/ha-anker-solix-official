@@ -414,8 +414,7 @@ control_items:
     direction_entity: "battery_power_direction"
     visibility_entity: "operating_mode"
     visibility_value: 3
-    never_read_device: true  # NEVER read from device, only show user's input
-    default_value: 0  # Default value when user hasn't set anything (must >= min_value)
+    # Display the magnitude of the signed 10071/10072 setpoint from each poll.
 
   charging_limit_soc:
     translation_key: "charging_limit_soc"

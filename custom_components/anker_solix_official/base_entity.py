@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -183,6 +184,31 @@ class AnkerSolixBaseEntity(CoordinatorEntity):
         if not self.coordinator.data:
             return default
         return self.coordinator.data.get(self._entity_key, default)
+
+    def _get_power_direction(self, entity_key: str) -> str:
+        """Resolve the virtual direction from a signed power setpoint.
+
+        A pending user write wins until protection expires. Otherwise negative
+        values mean charge, positive values mean discharge, and zero means
+        charge. Missing/invalid reads retain the last direction or default to
+        charge; resolving a display value never writes to the device.
+        """
+        protected, value = self.coordinator.get_protected_value(entity_key)
+        if protected and value in ("charge", "discharge"):
+            return value
+
+        raw = (self.coordinator.data or {}).get(entity_key)
+        try:
+            power = float(raw)
+        except (ValueError, TypeError, OverflowError):
+            power = math.nan
+        if not isinstance(raw, bool) and math.isfinite(power):
+            direction = "discharge" if power > 0 else "charge"
+            self.coordinator.set_user_selection(entity_key, direction)
+            return direction
+
+        direction = self.coordinator.get_user_selection(entity_key)
+        return direction if direction in ("charge", "discharge") else "charge"
 
     def _check_write_condition(
         self, for_write: bool = True

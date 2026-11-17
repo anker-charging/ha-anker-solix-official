@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import math
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
@@ -73,9 +75,7 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
         # Capability filtering config
         self._capability_entity = config.get("capability_entity")
         self._option_capability_bits = config.get("option_capability_bits", {})
-
-        # Track if default direction has been auto-selected (to avoid duplicate logbook entries)
-        self._default_direction_logged = False
+        self._direction_change_lock = asyncio.Lock()
 
     def _get_capability_mask(self) -> int | None:
         """Get the capability mask from the capability entity."""
@@ -171,35 +171,10 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
         if not self.available:
             return None
 
-        # For direction selector: auto-fill with default if not selected
+        # The direction is the sign of the shared INT32 power register, not
+        # the select's virtual 0/1 option mapping. Polling must never write it.
         if self._config.get("is_direction_selector"):
-            user_selection = self.coordinator.get_user_selection(self._entity_key)
-            if user_selection is None:
-                # Auto-select default direction (charge) and store it
-                default_direction = "charge"
-                self.coordinator.set_user_selection(self._entity_key, default_direction)
-                _LOGGER.info(
-                    "Auto-selected default direction: %s (user can change it)",
-                    default_direction,
-                )
-                # Log to HA logbook to inform user (only once)
-                if not self._default_direction_logged:
-                    self._default_direction_logged = True
-                    self.hass.async_create_task(
-                        self.hass.services.async_call(
-                            "logbook",
-                            "log",
-                            {
-                                "name": self.coordinator.device_name or "Anker Solix",
-                                "message": "Charge/discharge direction auto-set to: Charge (can be changed manually)",
-                                "entity_id": self.entity_id,
-                                "domain": DOMAIN,
-                            },
-                            blocking=False,
-                        )
-                    )
-                return default_direction
-            return user_selection
+            return self._get_power_direction(self._entity_key)
 
         # For normal select entities: check write protection first
         is_protected, protected_value = self.coordinator.get_protected_value(
@@ -218,42 +193,68 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
         return translation_key
 
     async def async_select_option(self, option: str) -> None:
-        """Select option."""
+        """Serialize direction actions, including their pending/rollback state."""
+        if self._config.get("is_direction_selector"):
+            async with self._direction_change_lock:
+                await self._async_select_option(option)
+        else:
+            await self._async_select_option(option)
+
+    async def _async_select_option(self, option: str) -> None:
+        """Apply one user selection."""
         # Check write_condition before any other processing
         condition_passed, hint_key = self._check_write_condition()
         if not condition_passed:
             await self._raise_write_condition_error(hint_key, user_value=option, persist_user_value=True)
 
-        # For direction selector: store selection and auto-rewrite power register
+        # For direction selector: protect the pending choice from stale polling.
         if self._config.get("is_direction_selector"):
-            # Store user's selection (persists until user changes it or HA restarts)
-            self.coordinator.set_user_selection(self._entity_key, option)
+            if option not in ("charge", "discharge"):
+                return
+            previous_protection = self.coordinator.get_write_protection_snapshot(self._entity_key)
+            self._get_power_direction(self._entity_key)
+            # An I/O attempt can outlast the normal 10s settling window. Keep
+            # its intent protected until completion, and clean up on cancellation.
+            self.coordinator.set_write_protection(self._entity_key, option, float("inf"))
+            pending_protection = self.coordinator.get_write_protection_snapshot(self._entity_key)
+            accepted = False
+            try:
+                accepted = await self._auto_rewrite_power_on_direction_change(option)
+            finally:
+                if not accepted:
+                    # Restore only our own pending slot. A queued successful
+                    # write may already have replaced it with a newer pair.
+                    current = self.coordinator.get_write_protection_snapshot(self._entity_key)
+                    if current is pending_protection:
+                        self.coordinator.restore_write_protection(self._entity_key, previous_protection)
+                    self.async_write_ha_state()
+            if not accepted:
+                return
+            self.coordinator.async_update_listeners()
             self.async_write_ha_state()
 
-            # Log to HA logbook + log (same as other control operations)
+            # Log explicit user actions only; readback/defaults are not actions.
             device_name = self.coordinator.device_name or "Anker Solix"
             entity_name = self.name or self._entity_key
             display_option = option.replace("_", " ").title()
             log_message = f"{entity_name} → {display_option}"
 
-            await self.coordinator.hass.services.async_call(
-                "logbook",
-                "log",
-                {
-                    "name": device_name,
-                    "message": log_message,
-                    "entity_id": self.entity_id,
-                    "domain": DOMAIN,
-                },
-                blocking=False,
-            )
+            try:
+                await self.coordinator.hass.services.async_call(
+                    "logbook",
+                    "log",
+                    {
+                        "name": device_name,
+                        "message": log_message,
+                        "entity_id": self.entity_id,
+                        "domain": DOMAIN,
+                    },
+                    blocking=False,
+                )
+            except Exception as err:
+                _LOGGER.warning("Could not log direction change: %s", err)
 
             _LOGGER.debug("📝 %s %s → %s", device_name, entity_name, display_option)
-
-            # Auto-rewrite power register with new direction sign
-            # Find the power entity that uses this direction selector
-            await self._auto_rewrite_power_on_direction_change(option)
-
             return
 
         # Convert translation key to numeric value
@@ -358,7 +359,12 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                 e,
             )
 
-    async def _auto_rewrite_power_on_direction_change(self, new_direction: str) -> None:
+    def _confirm_direction_selection(self, direction: str, duration: float = 10.0) -> None:
+        """Remember an accepted choice without generating a device command."""
+        self.coordinator.set_user_selection(self._entity_key, direction)
+        self.coordinator.set_write_protection(self._entity_key, direction, duration)
+
+    async def _auto_rewrite_power_on_direction_change(self, new_direction: str) -> bool:
         """Auto-rewrite power register when direction changes.
 
         When user switches charge/discharge direction, the power register
@@ -373,7 +379,8 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
             config_cache = self.coordinator._full_config_cache
             if not config_cache:
                 _LOGGER.debug("No config cache, skip auto-rewrite")
-                return
+                self._confirm_direction_selection(new_direction)
+                return True
 
             control_items = config_cache.get("control_items", {})
             power_entity_key = None
@@ -389,20 +396,30 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                 _LOGGER.debug(
                     "No power entity linked to direction selector %s", self._entity_key
                 )
-                return
+                self._confirm_direction_selection(new_direction)
+                return True
 
-            # Get current power value from user_selections
-            current_power = self.coordinator.get_user_selection(power_entity_key)
+            # Match the number's displayed value: pending write first, then
+            # the signed setpoint read in the existing holding-register batch.
+            protected, current_power = self.coordinator.get_protected_value(power_entity_key)
+            if not protected:
+                if power_config.get("never_read_device", False):
+                    current_power = self.coordinator.get_user_selection(power_entity_key)
+                else:
+                    current_power = (self.coordinator.data or {}).get(power_entity_key)
             if current_power is None or current_power == 0:
                 _LOGGER.debug(
                     "No power value set for %s (value=%s), skip auto-rewrite",
                     power_entity_key,
                     current_power,
                 )
-                return
+                self._confirm_direction_selection(new_direction)
+                return True
 
             # Calculate write value with new direction sign
             power_value = abs(float(current_power))
+            if isinstance(current_power, bool) or not math.isfinite(power_value):
+                return False
             gain = power_config.get("gain", 1)
             write_value = power_value * gain
 
@@ -436,8 +453,9 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                     "write_protection_duration", 10.0
                 )
                 self.coordinator.set_write_protection(
-                    power_entity_key, current_power, protection_duration
+                    power_entity_key, power_value, protection_duration
                 )
+                self._confirm_direction_selection(new_direction, protection_duration)
 
                 # Log to HA logbook
                 device_name = self.coordinator.device_name or "Anker Solix"
@@ -445,17 +463,20 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                 unit = power_config.get("unit", "W")
                 log_message = f"Direction changed → auto-rewrite: [{direction_label}] {int(power_value)} {unit}"
 
-                await self.coordinator.hass.services.async_call(
-                    "logbook",
-                    "log",
-                    {
-                        "name": device_name,
-                        "message": log_message,
-                        "entity_id": self.entity_id,
-                        "domain": DOMAIN,
-                    },
-                    blocking=False,
-                )
+                try:
+                    await self.coordinator.hass.services.async_call(
+                        "logbook",
+                        "log",
+                        {
+                            "name": device_name,
+                            "message": log_message,
+                            "entity_id": self.entity_id,
+                            "domain": DOMAIN,
+                        },
+                        blocking=False,
+                    )
+                except Exception as err:
+                    _LOGGER.warning("Could not log power rewrite: %s", err)
 
                 _LOGGER.info(
                     "📝 %s Direction changed → auto-rewrite: [%s] %s %s",
@@ -464,6 +485,7 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                     int(power_value),
                     unit,
                 )
+                return True
             else:
                 _LOGGER.warning(
                     "Auto-rewrite power register FAILED after direction change: "
@@ -472,6 +494,7 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                     int(write_value),
                     result.error_reason,
                 )
+                return False
 
         except Exception as e:
             _LOGGER.error(
@@ -479,6 +502,7 @@ class ModbusLocalDeviceSelect(AnkerSolixBaseEntity, SelectEntity):
                 e,
                 exc_info=True,
             )
+            return False
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

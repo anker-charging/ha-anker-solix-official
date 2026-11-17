@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 from typing import Any
 
 from homeassistant.components.number import NumberEntity, NumberMode
@@ -223,9 +224,13 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
         if not condition_passed:
             return None
 
-        # Check user_selections first (for write_condition blocked values)
+        # Signed power controls use readback after the write-protection window,
+        # rather than retaining an old user input indefinitely.
+        readback_power = self._config.get("direction_entity") and not self._config.get(
+            "never_read_device", False
+        )
         user_value = self.coordinator.get_user_selection(self._entity_key)
-        if user_value is not None:
+        if user_value is not None and not readback_power:
             gain = self._config.get("gain", 1)
             if gain == 1:
                 return int(user_value)
@@ -296,6 +301,8 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
 
         try:
             numeric_value = float(value)
+            if readback_power and (isinstance(value, bool) or not math.isfinite(numeric_value)):
+                return None
 
             # Handle direction_entity mode: always show absolute value
             direction_entity = self._config.get("direction_entity")
@@ -320,7 +327,7 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
             if gain == 1:
                 return int(numeric_value)
             return numeric_value
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, OverflowError):
             return None
 
     def _get_soc_entity_value(self, entity_key: str) -> float | None:
@@ -510,35 +517,9 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
         direction = None
         direction_entity = self._config.get("direction_entity")
         if direction_entity:
-            # STRICT MODE: ONLY use user's explicit selection, NEVER fallback to device
-            direction = self.coordinator.get_user_selection(direction_entity)
-
-            if direction is None:
-                # User has NOT selected direction - REJECT the operation
-                _LOGGER.warning(
-                    "Battery charge/discharge direction not set! Please select direction first."
-                )
-                _LOGGER.warning(
-                    "Battery direction not set! Please select charge/discharge direction first."
-                )
-
-                # Log to HA logbook (visible on the frontend)
-                device_name = self.coordinator.device_name or "Anker Solix"
-                entity_name = self.name or self._entity_key
-                await self.hass.services.async_call(
-                    "logbook",
-                    "log",
-                    {
-                        "name": device_name,
-                        "message": f"Failed to set {entity_name}: please select charge/discharge direction first",
-                        "entity_id": self.entity_id,
-                        "domain": DOMAIN,
-                    },
-                    blocking=False,
-                )
-
-                # Abort write operation
-                return
+            # Resolve the direction from the same signed readback as the select,
+            # even when no select property has been evaluated since the last poll.
+            direction = self._get_power_direction(direction_entity)
 
             # Apply sign based on direction
             if direction == "charge":
@@ -619,6 +600,12 @@ class ModbusLocalDeviceNumber(AnkerSolixBaseEntity, NumberEntity):
                     self.coordinator.set_write_protection(self._entity_key, value, 10.0)
                     # Clear user_selection so device value takes over after write protection expires
                     self.coordinator.clear_user_selection(self._entity_key)
+                    if direction_entity:
+                        # A confirmed zero setpoint is displayed as charge/0W.
+                        direction = "charge" if value == 0 else direction
+                        self.coordinator.set_user_selection(direction_entity, direction)
+                        self.coordinator.set_write_protection(direction_entity, direction, 10.0)
+                        self.coordinator.async_update_listeners()
 
                 # Handle mutual exclusion: set linked entity to 0
                 linked_entity = self._config.get("linked_entity")

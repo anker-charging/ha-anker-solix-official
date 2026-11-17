@@ -509,11 +509,15 @@ class TestSetValue:
         await entity.async_set_native_value(-300)
         coord.write_register.assert_awaited_once_with(100, 300, "INT32")
 
-    async def test_direction_not_selected_rejects_write(self, coord) -> None:
-        entity = _make_number(coord, direction_entity="dir")
+    async def test_missing_direction_uses_charge_default_for_write(self, coord) -> None:
+        # Arrange
+        entity = _make_number(coord, direction_entity="dir", max_value=99999)
+        # Act
         await entity.async_set_native_value(300)
-        coord.write_register.assert_not_awaited()
-        assert entity.hass.services.async_call.await_args.args[0] == "logbook"
+        # Assert
+        coord.write_register.assert_awaited_once_with(100, -300, "INT32")
+        assert coord._protected["dir"] == "charge"
+        assert entity.native_value == 300
 
     async def test_linked_entity_zeroed_and_signalled(self, coord) -> None:
         entity = _make_number(coord, linked_entity="other_power")
