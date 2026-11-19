@@ -165,6 +165,18 @@ These are the core backup protection and battery maintenance strategies of the A
 
 **Solution:** If you prefer Home Assistant to take full control of the charging and discharging strategies without any automatic system intervention, please go to the Anker App and manually disable "Backup Reserve (SOC)", "SOC Calibration", "Fast Charging", and "Storm Guard".
 
+**Q: Why might some device combinations not function properly when Home Assistant is used in offline mode?**
+
+A: The Home Assistant offline-mode fix requires firmware support for offline operation across all devices within the system. If only part of a device combination supports offline mode while other devices do not yet, Home Assistant may behave unexpectedly in offline scenarios for that setup.
+
+This is because the offline-mode fix relies on consistent local control and coordination logic across all devices in the system. Support on one device alone does not mean the entire setup is fully ready for offline operation. As firmware development and release timelines differ by product, support may become available earlier for Max AC, 4 E5000 Pro, and Power Dock, while Solarbank E1600 and E2700 support may follow later. We are working to complete offline-mode optimization across the full product lineup as quickly as possible.
+
+**Q: How to configure the Export Limit?**
+
+A: In the official Home Assistant integration, when the Export Limit is disabled, the system will not restrict power output to the grid.
+
+Once enabled, the limit defaults to 0W, ensuring no power is sent to the grid (Zero Export). You can also manually adjust the export limit value based on your actual needs.
+
 For more instructions on using Home Assistant and FAQs, please visit: https://anker-webview-eu.anker.com/home-assistant
 
 ## Data Security
