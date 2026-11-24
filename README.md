@@ -177,6 +177,15 @@ A: In the official Home Assistant integration, when the Export Limit is disabled
 
 Once enabled, the limit defaults to 0W, ensuring no power is sent to the grid (Zero Export). You can also manually adjust the export limit value based on your actual needs.
 
+**Q: Why is there a discrepancy between the battery's reported charge/discharge energy and the actual AC (grid/home load) energy?**
+
+A: This is a normal physical phenomenon. While theoretical energy is often roughly estimated as "AC power × time," the battery management system (BMS) records the actual physical energy transferred. The discrepancy is primarily caused by AC/DC conversion losses, device standby consumption, and sampling errors (note: standby consumption stacks up when multiple devices are connected in parallel).
+
+This fixed operational overhead exists during both charging and discharging. The lower the operating power, the higher the proportion of this fixed overhead, making the deviation more noticeable. Therefore, during energy transfer:
+
+- When discharging: The actual energy drawn from the battery will exceed the AC output.
+- When charging: The AC grid must supply more energy to achieve the battery's actual charged amount.
+
 For more instructions on using Home Assistant and FAQs, please visit: https://anker-webview-eu.anker.com/home-assistant
 
 ## Data Security
