@@ -120,7 +120,7 @@
         "name": "Autonomie de la batterie"
       },
       "power_station_status": {
-        "name": "Statut du système",
+        "name": "Statut",
         "state": {
           "unknown": "Inconnu",
           "grid_tied": "Connecté au réseau",

@@ -120,7 +120,7 @@
         "name": "Battery Capacity"
       },
       "power_station_status": {
-        "name": "System Status",
+        "name": "Status",
         "state": {
           "unknown": "Unknown",
           "grid_tied": "On-Grid",

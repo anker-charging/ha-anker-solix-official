@@ -173,7 +173,9 @@ This is because the offline-mode fix relies on consistent local control and coor
 
 **Q: How to configure the Export Limit?**
 
-A: In the official Home Assistant integration, when the Export Limit is disabled, the system will not restrict power output to the grid.
+A: **Please note:** This feature requires a compatible smart meter installed in your system.
+
+In the official Home Assistant integration, when the Export Limit is disabled, the system will not restrict power output to the grid.
 
 Once enabled, the limit defaults to 0W, ensuring no power is sent to the grid (Zero Export). You can also manually adjust the export limit value based on your actual needs.
 

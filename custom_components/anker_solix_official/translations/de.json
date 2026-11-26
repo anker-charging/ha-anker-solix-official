@@ -120,7 +120,7 @@
         "name": "Akkukapazität"
       },
       "power_station_status": {
-        "name": "Systemstatus",
+        "name": "Status",
         "state": {
           "unknown": "Unbekannt",
           "grid_tied": "Netzgekoppelt",
