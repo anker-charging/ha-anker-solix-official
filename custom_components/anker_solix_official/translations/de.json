@@ -55,9 +55,6 @@
     },
     "enable_backup_soc_first": {
       "message": "Diese Funktion erfordert das Aktivieren des Backup-Reserve-Schalters in den Einstellungen der Anker-App."
-    },
-    "power_range_1_to_99_not_allowed": {
-      "message": "Die Leistung kann nicht im Bereich von {forbidden_min}-{forbidden_max}W eingestellt werden. Bitte stellen Sie 0W oder {allowed_min}-{allowed_max}W ein."
     }
   },
   "entity": {
@@ -354,9 +351,6 @@
       }
     },
     "number": {
-      "export_limit_value": {
-        "name": "Max. Einspeiseleistung"
-      },
       "battery_charge_discharge_setpoint": {
         "name": "Batterie-Lade-/Entlade-Sollwert"
       },
@@ -377,9 +371,6 @@
       }
     },
     "switch": {
-      "export_limit": {
-        "name": "Einspeisebegrenzung"
-      },
       "power_on_off_control": {
         "name": "Ausgangsschalter"
       },

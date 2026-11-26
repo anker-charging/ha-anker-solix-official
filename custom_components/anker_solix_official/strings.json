@@ -331,9 +331,6 @@
       }
     },
     "number": {
-      "export_limit_value": {
-        "name": "Export Power Cap"
-      },
       "battery_charge_discharge_setpoint": {
         "name": "Battery Charge/Discharge Setpoint"
       },
@@ -354,9 +351,6 @@
       }
     },
     "switch": {
-      "export_limit": {
-        "name": "Export Limit"
-      },
       "power_on_off_control": {
         "name": "Output Switch"
       },

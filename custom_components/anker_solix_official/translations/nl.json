@@ -55,9 +55,6 @@
     },
     "enable_backup_soc_first": {
       "message": "Deze functie vereist het inschakelen van de back-upreserveschakelaar in de instellingen van de Anker-app."
-    },
-    "power_range_1_to_99_not_allowed": {
-      "message": "Vermogen kan niet worden ingesteld in het bereik van {forbidden_min}-{forbidden_max}W. Stel 0W of {allowed_min}-{allowed_max}W in."
     }
   },
   "entity": {
@@ -354,9 +351,6 @@
       }
     },
     "number": {
-      "export_limit_value": {
-        "name": "Max. terugleververmogen"
-      },
       "battery_charge_discharge_setpoint": {
         "name": "Batterij laad-/ontlaadinstelpunt"
       },
@@ -377,9 +371,6 @@
       }
     },
     "switch": {
-      "export_limit": {
-        "name": "Terugleverbegrenzing"
-      },
       "power_on_off_control": {
         "name": "Uitgangsschakelaar"
       },

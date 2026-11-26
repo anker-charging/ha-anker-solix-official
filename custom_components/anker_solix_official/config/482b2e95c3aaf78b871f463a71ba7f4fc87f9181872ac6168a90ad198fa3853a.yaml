@@ -363,44 +363,6 @@ write_quantities:
 # Number Input Controls (write - numeric)
 # =======================================================================
 control_items:
-  export_limit:
-    translation_key: "export_limit"
-    address: 10074
-    data_type: "UINT16"
-    unit: "/"
-    gain: 1
-    count: 1
-    icon: "mdi:transmission-tower-export"
-    data_type_category: "control"
-    control_type: "switch"
-    register_type: "holding"
-    options:
-      "0": "disabled"
-      "1": "enabled"
-
-  export_limit_value:
-    translation_key: "export_limit_value"
-    address: 10075
-    data_type: "INT32"
-    unit: "W"
-    gain: 1
-    count: 2
-    icon: "mdi:transmission-tower-export"
-    data_type_category: "control"
-    display_type: "input"
-    min_value: 0
-    max_value: 99999
-    step: 1
-    register_type: "holding"
-    value_constraints:
-      rules:
-        - type: "forbidden_range"
-          min: 1
-          max: 99
-          error_key: "power_range_1_to_99_not_allowed"
-    visibility_entity: "export_limit"
-    visibility_value: 1
-
   # Combined power setpoint (works with battery_power_direction)
   # Only visible when user selects third_party_control mode (value=3)
   battery_power_setpoint:
