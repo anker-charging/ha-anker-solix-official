@@ -168,6 +168,9 @@ read_quantities:
     icon: "mdi:transmission-tower-import"
     power_split_mode: "negative_only"
 
+  # AC Output - register 10208 is signed grid-tie port active power
+  # (positive = discharging, negative = charging). The plugin exposes it
+  # as AC Output, so negative (charging) values are clamped to 0.
   ac_grid_output_power:
     translation_key: "ac_grid_output_power"
     address: 10208
@@ -176,6 +179,7 @@ read_quantities:
     gain: 1
     count: 2
     icon: "mdi:transmission-tower-export"
+    power_split_mode: "positive_only"
 
   pv_total_generation:
     translation_key: "pv_total_generation"
