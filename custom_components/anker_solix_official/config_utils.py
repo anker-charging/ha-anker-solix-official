@@ -139,6 +139,11 @@ def parse_device_configuration(cfg: dict) -> tuple[dict[str, Any], list[tuple[in
                 # Support capability filtering
                 if item.get("capability_entity"):
                     dp["capability_entity"] = item.get("capability_entity")
+                # Whole-entity capability gate (e.g. a switch shown only when the
+                # device reports the feature in 0x8007); bit 0 is valid, so test
+                # for None rather than truthiness.
+                if item.get("capability_bit") is not None:
+                    dp["capability_bit"] = item.get("capability_bit")
                 if item.get("option_capability_bits"):
                     dp["option_capability_bits"] = item.get("option_capability_bits")
                 # Support visibility control

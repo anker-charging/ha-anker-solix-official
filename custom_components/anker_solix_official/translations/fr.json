@@ -302,6 +302,12 @@
       },
       "cumulative_energy": {
         "name": "Énergie cumulée"
+      },
+      "total_purchased_energy": {
+        "name": "Énergie totale achetée au réseau"
+      },
+      "total_feed_in_energy": {
+        "name": "Énergie totale injectée dans le réseau"
       }
     },
     "select": {
@@ -358,6 +364,9 @@
       },
       "ac_active_power_percent": {
         "name": "Pourcentage d'ajustement de la puissance active"
+      },
+      "export_limit_value": {
+        "name": "Limite d'injection"
       }
     },
     "switch": {
@@ -366,6 +375,12 @@
       },
       "power_switch": {
         "name": "Interrupteur de prise"
+      },
+      "backup_soc_enable": {
+        "name": "Activer la réserve de secours"
+      },
+      "export_limit_enable": {
+        "name": "Injection dans le réseau"
       }
     }
   }

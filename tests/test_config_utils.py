@@ -207,6 +207,7 @@ class TestParseDeviceConfiguration:
                         "read_entity_key": "item_status",
                         "is_direction_selector": True,
                         "capability_entity": "cap_mask",
+                        "capability_bit": 0,
                         "option_capability_bits": {"0": 1},
                         "visibility_entity": "vis_mask",
                         "visibility_value": 5,
@@ -223,6 +224,7 @@ class TestParseDeviceConfiguration:
         assert dp["read_entity_key"] == "item_status"
         assert dp["is_direction_selector"] is True
         assert dp["capability_entity"] == "cap_mask"
+        assert dp["capability_bit"] == 0
         assert dp["option_capability_bits"] == {"0": 1}
         assert dp["visibility_entity"] == "vis_mask"
         assert dp["visibility_value"] == 5
@@ -245,6 +247,7 @@ class TestParseDeviceConfiguration:
         assert "read_entity_key" not in dp
         assert "is_direction_selector" not in dp
         assert "capability_entity" not in dp
+        assert "capability_bit" not in dp
         assert "visibility_entity" not in dp
 
     def test_batch_read_ranges_are_parsed_and_returned(self) -> None:
@@ -413,6 +416,8 @@ CONFIG_DIR = (
 STORED_ENERGY_KEYS = {"rated_energy"}
 CUMULATIVE_ENERGY_KEYS = {
     "pv_total_generation",
+    "total_purchased_energy",
+    "total_feed_in_energy",
     "cumulative_charge_energy",
     "cumulative_discharge_energy",
 }
@@ -456,3 +461,72 @@ class TestShippedPowerFactorClasses:
             dp = data_points[key]
             assert dp.get("device_class") == "power_factor", key
             assert dp.get("state_class") == "measurement", key
+
+
+SOLARBANK_PROFILES = (
+    "482b2e95c3aaf78b871f463a71ba7f4fc87f9181872ac6168a90ad198fa3853a.yaml",
+    "8fcbb87c685781b1d70d784a79eb923098955df2aaf199095ce7767bb70b913d.yaml",
+    "3c176e100f3c1d7a36ef64571e6aacd16b539f3657c11745f7bd969ccaf8b213.yaml",
+)
+
+# key -> (address, data_type, unit, gain, count, platform)
+NEW_SOLARBANK_DATA_POINTS = {
+    "power_station_status": (10000, "UINT16", "/", 1, 1, "sensor"),
+    "battery_soh": (10015, "UINT16", "%", 1, 1, "sensor"),
+    "total_purchased_energy": (10030, "UINT32", "kWh", 10, 2, "sensor"),
+    "total_feed_in_energy": (10034, "UINT32", "kWh", 10, 2, "sensor"),
+    "export_limit_enable": (10074, "UINT16", "/", 1, 1, "switch"),
+    "export_limit_value": (10075, "INT32", "W", 1, 2, "number"),
+    "backup_soc_enable": (60003, "UINT16", "/", 1, 1, "switch"),
+}
+
+
+def _load_solarbank_configs():
+    for name in SOLARBANK_PROFILES:
+        cfg = yaml.safe_load((CONFIG_DIR / name).read_text(encoding="utf-8"))
+        yield name, *parse_device_configuration(cfg)
+
+
+class TestSolarbankIssue87:
+    """Issue #87: the Solarbank profiles expose the registers from the protocol."""
+
+    def test_new_data_points_match_protocol_sheet(self) -> None:
+        for name, data_points, _ in _load_solarbank_configs():
+            for key, expected in NEW_SOLARBANK_DATA_POINTS.items():
+                dp = data_points[key]
+                actual = (
+                    dp["address"],
+                    dp["data_type"],
+                    dp["unit"],
+                    dp["gain"],
+                    dp["count"],
+                )
+                assert actual == expected[:5], (name, key)
+
+    def test_new_data_points_sit_inside_a_batch_range(self) -> None:
+        for name, data_points, batch_ranges in _load_solarbank_configs():
+            for key in NEW_SOLARBANK_DATA_POINTS:
+                dp = data_points[key]
+                last = dp["address"] + dp["count"] - 1
+                assert any(
+                    start <= dp["address"] and last <= end
+                    for start, end, _ in batch_ranges
+                ), (name, key)
+
+    def test_backup_soc_enable_switch_keeps_capability_gate(self) -> None:
+        for name, data_points, _ in _load_solarbank_configs():
+            dp = data_points["backup_soc_enable"]
+            assert dp["control_type"] == "switch", name
+            assert dp["capability_entity"] == "parallel_capability_mask", name
+            assert dp["capability_bit"] == 3, name
+
+    def test_new_translations_exist_in_all_languages(self) -> None:
+        base = CONFIG_DIR.parent
+        lang_files = [base / "strings.json"] + [
+            base / "translations" / f"{code}.json"
+            for code in ("en", "de", "fr", "nl")
+        ]
+        for lang_file in lang_files:
+            entity = json.loads(lang_file.read_text(encoding="utf-8"))["entity"]
+            for key, expected in NEW_SOLARBANK_DATA_POINTS.items():
+                assert key in entity[expected[5]], (lang_file.name, key)

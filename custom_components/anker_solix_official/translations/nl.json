@@ -302,6 +302,12 @@
       },
       "cumulative_energy": {
         "name": "Cumulatieve energie"
+      },
+      "total_purchased_energy": {
+        "name": "Totaal afgenomen van het net"
+      },
+      "total_feed_in_energy": {
+        "name": "Totaal teruggeleverd aan het net"
       }
     },
     "select": {
@@ -358,6 +364,9 @@
       },
       "ac_active_power_percent": {
         "name": "Percentage actieve vermogensaanpassing"
+      },
+      "export_limit_value": {
+        "name": "Terugleverlimiet"
       }
     },
     "switch": {
@@ -366,6 +375,12 @@
       },
       "power_switch": {
         "name": "Stopcontactschakelaar"
+      },
+      "backup_soc_enable": {
+        "name": "Back-upreserve inschakelen"
+      },
+      "export_limit_enable": {
+        "name": "Teruglevering aan het net"
       }
     }
   }
