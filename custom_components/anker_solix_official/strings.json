@@ -276,6 +276,12 @@
       },
       "cumulative_energy": {
         "name": "Cumulative Energy"
+      },
+      "total_purchased_energy": {
+        "name": "Total Grid Purchased Energy"
+      },
+      "total_feed_in_energy": {
+        "name": "Total Grid Feed-in Energy"
       }
     },
     "select": {
@@ -332,6 +338,9 @@
       },
       "ac_active_power_percent": {
         "name": "Active Power Adjust Percentage"
+      },
+      "export_limit_value": {
+        "name": "Export Power Limit"
       }
     },
     "switch": {
@@ -340,6 +349,12 @@
       },
       "power_switch": {
         "name": "Socket Switch"
+      },
+      "backup_soc_enable": {
+        "name": "Backup Reserve Enable"
+      },
+      "export_limit_enable": {
+        "name": "Grid Export"
       }
     }
   }

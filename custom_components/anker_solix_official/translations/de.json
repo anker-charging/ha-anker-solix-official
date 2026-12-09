@@ -302,6 +302,12 @@
       },
       "cumulative_energy": {
         "name": "Kumulierte Energie"
+      },
+      "total_purchased_energy": {
+        "name": "Gesamter Netzbezug"
+      },
+      "total_feed_in_energy": {
+        "name": "Gesamte Netzeinspeisung"
       }
     },
     "select": {
@@ -358,6 +364,9 @@
       },
       "ac_active_power_percent": {
         "name": "Wirkleistungsanpassung in Prozent"
+      },
+      "export_limit_value": {
+        "name": "Einspeiselimit"
       }
     },
     "switch": {
@@ -366,6 +375,12 @@
       },
       "power_switch": {
         "name": "Steckdosenschalter"
+      },
+      "backup_soc_enable": {
+        "name": "Notstromreserve aktivieren"
+      },
+      "export_limit_enable": {
+        "name": "Netzeinspeisung"
       }
     }
   }
