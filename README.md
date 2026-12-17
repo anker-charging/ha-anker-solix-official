@@ -32,7 +32,7 @@ This integration is built for select Anker Solix products, designed to take full
 | Anker SOLIX XE | All Firmware Versions |
 | Anker SOLIX Solarbank 4 E5000 Pro | All Firmware Versions |
 | Anker SOLIX Smart Meter Gen 2 | All Firmware Versions |
-| Anker SOLIX P1 Meter | Firmware 3.0.0.0+ |
+| Anker SOLIX P1 Meter | Firmware 3.0.0.2+ |
 | SOLIX Power Dock | Firmware 1.0.3.0+ |
 
 More Anker Solix devices are being added progressively. Stay tuned for updates.
@@ -179,6 +179,21 @@ This fixed operational overhead exists during both charging and discharging. The
 
 - When discharging: The actual energy drawn from the battery will exceed the AC output.
 - When charging: The AC grid must supply more energy to achieve the battery's actual charged amount.
+
+**Q: How do I add a Power Dock to Home Assistant?**
+
+A: Adding a Power Dock to HA is straightforward — follow these steps:
+
+1. **Update the firmware**: Make sure your Power Dock firmware is updated to the latest version.
+2. **Get the IP and add it to HA**: In the Anker App, go to the Power Dock's "Home Setup" page and enable Modbus TCP. Copy the IP address shown on that page and enter it in the integration's configuration in Home Assistant to complete the setup.
+3. **Devices that join HA together with the Power Dock**: The Power Dock acts as the central gateway of the whole system, and the devices paired with it are synced to HA as one system.
+
+   Main devices supported for system sync: Solarbank 4, Max, Max AC (can be added together once they form a system with the Power Dock).
+
+   Devices that do not support HA on their own, but can be added through the Power Dock as a proxy:
+   - Anker SOLIX Solarbank E1600
+   - Anker SOLIX Solarbank 2 E1600 Pro / Plus / AC
+   - Anker SOLIX Solarbank 3 E2700 Pro
 
 For more instructions on using Home Assistant and FAQs, please visit: https://anker-webview-eu.anker.com/home-assistant
 
