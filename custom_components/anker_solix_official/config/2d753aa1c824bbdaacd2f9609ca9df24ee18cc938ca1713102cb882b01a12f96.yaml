@@ -8,14 +8,14 @@
 # sn_register_key: The data point key for reading SN (e.g., "device_sn")
 # model_register_key: The data point key to override with product name (default: "device_model")
 product_info:
-  default_name: "SOLIX Power Dock"
+  default_name: "Anker SOLIX Power Dock"
   sn_register_key: "device_sn"
   model_register_key: "device_model"
   auto_mode_on_connect: 3
   product_code_mapping:
-    "DLSF": "SOLIX Power Dock"
-    "DKL5": "SOLIX Power Dock"
-    "DM4F": "SOLIX Power Dock"
+    "DLSF": "Anker SOLIX Power Dock"
+    "DKL5": "Anker SOLIX Power Dock"
+    "DM4F": "Anker SOLIX Power Dock"
 
 # Batch read ranges with register type specification
 # holding: read_holding_registers (function code 03) - for RW registers

@@ -596,9 +596,9 @@ class TestPowerDockAE100:
     def test_product_info_uses_power_dock_name_and_product_codes(self) -> None:
         cfg, data_points, _ = _load_config(POWER_DOCK_CONFIG_PATH)
         info = cfg["product_info"]
-        assert info["default_name"] == "SOLIX Power Dock"
+        assert info["default_name"] == "Anker SOLIX Power Dock"
         assert set(info["product_code_mapping"]) == POWER_DOCK_PRODUCT_CODES
-        assert set(info["product_code_mapping"].values()) == {"SOLIX Power Dock"}
+        assert set(info["product_code_mapping"].values()) == {"Anker SOLIX Power Dock"}
         assert info["sn_register_key"] in data_points
         assert info["model_register_key"] in data_points
 

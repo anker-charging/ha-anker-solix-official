@@ -33,7 +33,7 @@ This integration is built for select Anker Solix products, designed to take full
 | Anker SOLIX Solarbank 4 E5000 Pro | All Firmware Versions |
 | Anker SOLIX Smart Meter Gen 2 | All Firmware Versions |
 | Anker SOLIX P1 Meter | Firmware 3.0.0.2+ |
-| SOLIX Power Dock | Firmware 1.0.3.0+ |
+| Anker SOLIX Power Dock | Firmware 1.0.3.0+ |
 
 More Anker Solix devices are being added progressively. Stay tuned for updates.
 
