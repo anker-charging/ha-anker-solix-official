@@ -1,7 +1,7 @@
 {
   "domain": "anker_solix_official",
   "name": "Anker SOLIX Official",
-  "after_dependencies": [],
+  "after_dependencies": ["logbook"],
   "codeowners": [
     "@anker-charging"
   ],
